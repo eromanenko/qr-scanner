@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Scanner</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <img src="../icons/icon32.png" alt="" class="brand-icon" width="24" height="24">
+        <h1 class="brand-title">QR Scanner</h1>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Input mode">
+        <button
+          id="tabImage"
+          class="tab active"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panelImage"
+        >
+          Image / Paste
+        </button>
+        <button
+          id="tabCamera"
+          class="tab"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panelCamera"
+        >
+          Camera
+        </button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Transient feedback banner -->
+      <div id="alertBanner" class="alert hidden" role="alert" aria-live="polite"></div>
+
+      <!-- Loading state -->
+      <section id="panelLoading" class="loading-card hidden" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="loadingText" class="loading-text">Scanning image for QR code…</p>
+      </section>
+
+      <!-- Image / Paste panel -->
+      <section id="panelImage" class="panel" role="tabpanel" aria-labelledby="tabImage">
+        <input id="fileInput" type="file" accept="image/*" hidden>
+
+        <div id="dropZone" class="dropzone" role="button" tabindex="0" aria-label="Upload image file">
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div class="dropzone-title">Drop image or click to upload</div>
+          <div class="dropzone-hint">PNG, JPG, WebP, GIF, or BMP</div>
+        </div>
+
+        <button id="pasteBtn" class="btn btn-secondary btn-full" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="8" height="4" x="8" y="2" rx="1" ry="1"/>
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+          </svg>
+          <span>Paste Image from Clipboard</span>
+        </button>
+
+        <p class="shortcut-hint">
+          Tip: Press <kbd id="pasteShortcut">Ctrl+V</kbd> anywhere in this popup to paste a screenshot or copied image.
+        </p>
+      </section>
+
+      <!-- Live Camera panel -->
+      <section id="panelCamera" class="panel hidden" role="tabpanel" aria-labelledby="tabCamera">
+        <div class="viewfinder">
+          <video id="cameraVideo" autoplay playsinline muted></video>
+          <div id="cameraOverlay" class="viewfinder-overlay hidden" aria-hidden="true">
+            <div class="scan-frame">
+              <span class="corner tl"></span>
+              <span class="corner tr"></span>
+              <span class="corner bl"></span>
+              <span class="corner br"></span>
+              <span class="scan-line"></span>
+            </div>
+            <div id="cameraPill" class="camera-pill">Scanning for QR code…</div>
+          </div>
+          <div id="cameraPlaceholder" class="viewfinder-placeholder">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+              <circle cx="12" cy="13" r="3"/>
+            </svg>
+            <span id="cameraPlaceholderText">Starting camera…</span>
+          </div>
+        </div>
+
+        <div class="camera-controls">
+          <button id="captureBtn" class="btn btn-primary" type="button" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <span>Take Photo</span>
+          </button>
+
+          <button id="switchCameraBtn" class="btn btn-secondary hidden" type="button" title="Switch camera">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+              <path d="M16 16h5v5"/>
+            </svg>
+            <span>Switch</span>
+          </button>
+
+          <button id="stopCameraBtn" class="btn btn-ghost" type="button">Stop</button>
+        </div>
+
+        <button id="openPermissionBtn" class="btn btn-secondary btn-full hidden" type="button">
+          Open Camera Permission Page
+        </button>
+
+        <canvas id="cameraCanvas" hidden></canvas>
+      </section>
+
+      <!-- Result panel -->
+      <section id="panelResult" class="result-card hidden" aria-live="polite">
+        <div class="result-header">
+          <div class="result-meta">
+            <span id="sourceBadge" class="badge">Upload</span>
+            <span class="result-status">QR code detected</span>
+          </div>
+          <img id="resultThumb" class="result-thumb hidden" alt="Scanned image preview">
+        </div>
+
+        <pre id="resultText" class="result-content"></pre>
+
+        <div class="result-actions">
+          <button id="copyBtn" class="btn btn-secondary" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+            </svg>
+            <span id="copyBtnLabel">Copy</span>
+          </button>
+
+          <button id="openLinkBtn" class="btn btn-primary hidden" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h6v6"/>
+              <path d="M10 14 21 3"/>
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            </svg>
+            <span>Open Link</span>
+          </button>
+        </div>
+
+        <button id="scanAnotherBtn" class="btn btn-ghost btn-full" type="button">
+          Scan Another Code
+        </button>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>100% local decoding</span>
+      <span>•</span>
+      <span>Right-click any image → Scan QR code</span>
+    </footer>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
